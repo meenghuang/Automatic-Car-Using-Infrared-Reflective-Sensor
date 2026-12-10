@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGV 4WD Control Studio - Điều Khiển Kp/Kd Thực Tế, Tốc Độ & Gia Tốc</title>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-panel: #0b1120;
+      --border: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #f43f5e;
+      --accent-purple: #a78bfa;
+      --accent-pink: #fb7185;
+      --accent-cyan: #22d3ee;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+    }
+
+    .brand h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    input[type="text"] {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      width: 175px;
+    }
+
+    button {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+      color: #fff;
+    }
+
+    button.active-mode {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+
+    button.danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    button.danger:hover {
+      background: #e11d48;
+      border-color: #e11d48;
+      color: #fff;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 415px;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .map-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      height: 365px;
+      position: relative;
+    }
+
+    .map-toolbar {
+      background: rgba(15, 23, 42, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    canvas#trackCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas#trackCanvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-banner {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(11, 17, 32, 0.9);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .stage-pill {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .coords-overlay {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    /* KHUNG ĐỒ THỊ */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 1320px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .graph-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .graph-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .graph-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-primary);
+    }
+
+    .graph-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .series-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .series-pill.muted {
+      opacity: 0.4;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .live-stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .stat-box strong {
+      font-size: 0.88rem;
+      font-family: monospace;
+    }
+
+    canvas.chart-canvas {
+      width: 100%;
+      height: 175px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+
+    /* CỘT PHẢI: TỐC ĐỘ, GIA TỐC & BỘ CHỈNH KP KD */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* HIỂN THỊ TỐC ĐỘ & GIA TỐC */
+    .kinematics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .kine-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kine-label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kine-main-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 4px 0 2px;
+      font-family: 'Segoe UI', monospace;
+    }
+
+    .kine-sub-val {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .state-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    /* THANH ĐIỀU CHỈNH SLIDER + INPUT TỰ DO */
+    .slider-group {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+      gap: 6px;
+    }
+
+    .slider-header label {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .slider-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-btn {
+      padding: 2px 7px;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      background: var(--bg-card);
+    }
+
+    input[type="number"] {
+      width: 78px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    .pwm-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .pwm-item {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+    }
+
+    .pwm-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .pwm-label strong {
+      color: var(--text-primary);
+    }
+
+    .bar-track {
+      height: 5px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent-green);
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-row button {
+      flex: 1;
+      font-size: 0.74rem;
+      padding: 5px 6px;
+    }
+
+    .sensors-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .sensor-cell {
+      flex: 1;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 3px;
+      text-align: center;
+    }
+
+    .sensor-led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      margin: 0 auto 3px;
+      background: #ef4444;
+      box-shadow: 0 0 7px rgba(239, 68, 68, 0.7);
+    }
+
+    .sensor-led.on-line {
+      background: #1e293b;
+      border: 2px solid #38bdf8;
+      box-shadow: none;
+    }
+
+    .sensor-name {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .metric-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px;
+      text-align: center;
+    }
+
+    .metric-box .label {
+      font-size: 0.67rem;
+      color: var(--text-secondary);
+    }
+
+    .metric-box .val {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dot" id="connDot"></div>
+      <div>
+        <h1>AGV 4WD Real-Time PID, Speed & Acceleration Studio</h1>
+        <span id="connStatus">Sẵn sàng nhận dữ liệu thực tế từ main.py (ws://localhost:81) hoặc chạy mô phỏng</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="wsUrlInput" value="ws://localhost:81" placeholder="ws://localhost:81" />
+      <button class="primary" id="btnConnect" onclick="toggleWsConnection()">Kết nối Xe (main.py)</button>
+      <button class="active-mode" id="btnSim" onclick="toggleSimulation()">Mô phỏng: BẬT</button>
+      <button onclick="fitWholeTrack()">Toàn cảnh sân</button>
+      <button onclick="centerCamera()">Bám theo xe</button>
+      <button onclick="resetRobotPosition()">Đặt lại</button>
+      <button class="danger" onclick="clearPath()">Xóa vệt</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- CỘT TRÁI: BẢN ĐỒ QUỸ ĐẠO + ĐỒ THỊ TỐC ĐỘ/GIA TỐC + ĐỒ THỊ KP/KD -->
+    <div class="left-column">
+      <!-- BẢN ĐỒ QUỸ ĐẠO XE -->
+      <section class="map-card">
+        <div class="map-toolbar">
+          <div class="legend">
+            <div class="legend-item"><span class="swatch" style="background:#475569;"></span> Sa hình chuẩn</div>
+            <div class="legend-item"><span class="swatch" style="background:#10b981;"></span> Đi thẳng</div>
+            <div class="legend-item"><span class="swatch" style="background:#f59e0b;"></span> Ôm cua</div>
+            <div class="legend-item"><span class="swatch" style="background:#a78bfa;"></span> Rẽ 90° trái</div>
+            <div class="legend-item"><span class="swatch" style="background:#f43f5e;"></span> Zích zắc</div>
+          </div>
+          <div style="color: var(--text-secondary);">Lăn chuột phóng to • Kéo di chuyển</div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="trackCanvas"></canvas>
+          <div class="stage-banner">
+            <span class="stage-pill" id="stageStepBadge">CHẶNG 1/9</span>
+            <span id="stageDescText">Xuất phát đi thẳng</span>
+          </div>
+          <div class="coords-overlay" id="coordsText">X: 0.0 cm | Y: 0.0 cm | Yaw: 0.0° | Sai số: 0.00</div>
+        </div>
+      </section>
+
+      <!-- HAI ĐỒ THỊ THỜI GIAN THỰC: (1) TỐC ĐỘ & GIA TỐC | (2) KP, KD & PID -->
+      <div class="charts-grid">
+        <!-- ĐỒ THỊ TỐC ĐỘ & GIA TỐC -->
+        <section class="graph-card">
+          <div class="graph-header">
+            <div class="graph-title">Đồ thị Tốc độ & Gia tốc thực tế</div>
+            <div class="graph-toggles">
+              <div class="series-pill" id="pillSpeed" onclick="toggleSeries('speed')">
+                <span class="pill-dot" style="background:#38bdf8;"></span> Tốc độ (cm/s)
+              </div>
+              <div class="series-pill" id="pillAccel" onclick="toggleSeries('accel')">
+                <span class="pill-dot" style="background:#22d3ee;"></span> Gia tốc (cm/s²)
+              </div>
+            </div>
+          </div>
+
+          <div class="live-stats-row">
+            <div class="stat-box">
+              <span>Tốc độ (cm/s)</span>
+              <strong id="statSpeedCms" style="color:#38bdf8;">0.0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Tốc độ (m/s)</span>
+              <strong id="statSpeedMs" style="color:#38bdf8;">0.00</strong>
+            </div>
+            <div class="stat-box">
+              <span>Gia tốc (cm/s²)</span>
+              <strong id="statAccelCms2" style="color:#22d3ee;">0.0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Gia tốc (m/s²)</span>
+              <strong id="statAccelMs2" style="color:#22d3ee;">0.00</strong>
+            </div>
+          </div>
+
+          <canvas id="kineChart" class="chart-canvas" width="460" height="175"></canvas>
+        </section>
+
+        <!-- ĐỒ THỊ KP, KD & TÍN HIỆU PID -->
+        <section class="graph-card">
+          <div class="graph-header">
+            <div class="graph-title">Đồ thị Kp, Kd & Lực lái PID</div>
+            <div class="graph-toggles">
+              <div class="series-pill" id="pillKp" onclick="toggleSeries('kp')">
+                <span class="pill-dot" style="background:#a78bfa;"></span> Kp
+              </div>
+              <div class="series-pill" id="pillKd" onclick="toggleSeries('kd')">
+                <span class="pill-dot" style="background:#fb7185;"></span> Kd
+              </div>
+              <div class="series-pill" id="pillP" onclick="toggleSeries('pTerm')">
+                <span class="pill-dot" style="background:#10b981;"></span> P
+              </div>
+              <div class="series-pill" id="pillD" onclick="toggleSeries('dTerm')">
+                <span class="pill-dot" style="background:#f59e0b;"></span> D
+              </div>
+            </div>
+          </div>
+
+          <div class="live-stats-row">
+            <div class="stat-box">
+              <span>Kp thực tế</span>
+              <strong id="statKp" style="color:#a78bfa;">40</strong>
+            </div>
+            <div class="stat-box">
+              <span>Kd thực tế</span>
+              <strong id="statKd" style="color:#fb7185;">28</strong>
+            </div>
+            <div class="stat-box">
+              <span>Đầu ra P</span>
+              <strong id="statPTerm" style="color:#10b981;">0.0</strong>
+            </div>
+            <div class="stat-box">
+              <span>Đầu ra D</span>
+              <strong id="statDTerm" style="color:#f59e0b;">0.0</strong>
+            </div>
+          </div>
+
+          <canvas id="pidChart" class="chart-canvas" width="460" height="175"></canvas>
+        </section>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: QUAN SÁT TỐC ĐỘ/GIA TỐC + ĐIỀU CHỈNH KP/KD KHÔNG GIỚI HẠN -->
+    <aside class="sidebar">
+      <!-- BẢNG QUAN SÁT TỐC ĐỘ & GIA TỐC CỦA XE -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Quan sát Tốc độ & Gia tốc xe</span>
+          <button class="danger" id="btnEmergencyStop" onclick="toggleRunStop()" style="padding:3px 9px; font-size:0.74rem;">DỪNG XE</button>
+        </div>
+
+        <div class="kinematics-grid">
+          <div class="kine-card">
+            <div class="kine-label">
+              <span>TỐC ĐỘ HIỆN TẠI</span>
+              <span class="state-badge" id="stateBadge">CHẠY THẲNG</span>
+            </div>
+            <div class="kine-main-val" style="color:var(--accent-blue);" id="speedDisplay">0.0 <span style="font-size:0.85rem; font-weight:600;">cm/s</span></div>
+            <div class="kine-sub-val" id="speedSubDisplay">0.00 m/s • PWM: 0/255</div>
+          </div>
+
+          <div class="kine-card">
+            <div class="kine-label">
+              <span>GIA TỐC HIỆN TẠI</span>
+              <span class="state-badge" id="accelStateBadge" style="color:#22d3ee; border-color:rgba(34,211,238,0.4); background:rgba(34,211,238,0.12);">ĐỀU TỐC</span>
+            </div>
+            <div class="kine-main-val" style="color:var(--accent-cyan);" id="accelDisplay">0.0 <span style="font-size:0.85rem; font-weight:600;">cm/s²</span></div>
+            <div class="kine-sub-val" id="accelSubDisplay">0.00 m/s² • Max: 0.0</div>
+          </div>
+        </div>
+
+        <!-- Thanh điều chỉnh Tốc độ chạy thẳng -->
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="speedSlider">Tốc độ nền đi thẳng (PWM)</label>
+            <div class="slider-input-wrap">
+              <button class="step-btn" onclick="adjustSpeed(-5)">-5</button>
+              <input type="number" id="speedNumber" step="any" value="105" oninput="setTargetSpeed(this.value)" />
+              <button class="step-btn" onclick="adjustSpeed(5)">+5</button>
+            </div>
+          </div>
+          <input type="range" id="speedSlider" min="0" max="255" step="1" value="105" oninput="setTargetSpeed(this.value)" />
+        </div>
+
+        <!-- Thanh điều chỉnh Tốc độ vào cua -->
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="curveSpeedSlider">Tốc độ ôm cua / zích zắc (PWM)</label>
+            <div class="slider-input-wrap">
+              <button class="step-btn" onclick="adjustCurveSpeed(-5)">-5</button>
+              <input type="number" id="curveSpeedNumber" step="any" value="82" oninput="setCurveSpeed(this.value)" />
+              <button class="step-btn" onclick="adjustCurveSpeed(5)">+5</button>
+            </div>
+          </div>
+          <input type="range" id="curveSpeedSlider" min="0" max="255" step="1" value="82" oninput="setCurveSpeed(this.value)" />
+        </div>
+
+        <div class="pwm-bars">
+          <div class="pwm-item">
+            <div class="pwm-label"><span>Bánh Trái (ENA)</span><strong id="pwmLeftVal">0</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="pwmLeftBar"></div></div>
+          </div>
+          <div class="pwm-item">
+            <div class="pwm-label"><span>Bánh Phải (ENB)</span><strong id="pwmRightVal">0</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="pwmRightBar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BẢNG ĐIỀU CHỈNH KP & KD THỰC TẾ (NHẬP SỐ TỰ DO KHÔNG GIỚI HẠN) -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Điều chỉnh Kp & Kd thực tế (Nhập tự do)</span>
+          <button class="primary" onclick="sendParamsToCar(true)" style="padding:4px 10px; font-size:0.75rem;">Gửi xuống xe</button>
+        </div>
+
+        <!-- Nhập & Kéo Kp không giới hạn -->
+        <div class="slider-group" style="margin-top:0;">
+          <div class="slider-header">
+            <label for="kpNumber" style="color:#a78bfa;">Hệ số Kp (Không giới hạn)</label>
+            <div class="slider-input-wrap">
+              <button class="step-btn" onclick="adjustKp(-1)">-1</button>
+              <input type="number" id="kpNumber" step="any" value="40" oninput="setKp(this.value)" />
+              <button class="step-btn" onclick="adjustKp(1)">+1</button>
+            </div>
+          </div>
+          <input type="range" id="kpSlider" min="0" max="200" step="0.5" value="40" style="accent-color:#a78bfa;" oninput="setKp(this.value)" />
+        </div>
+
+        <!-- Nhập & Kéo Kd không giới hạn -->
+        <div class="slider-group">
+          <div class="slider-header">
+            <label for="kdNumber" style="color:#fb7185;">Hệ số Kd (Không giới hạn)</label>
+            <div class="slider-input-wrap">
+              <button class="step-btn" onclick="adjustKd(-1)">-1</button>
+              <input type="number" id="kdNumber" step="any" value="28" oninput="setKd(this.value)" />
+              <button class="step-btn" onclick="adjustKd(1)">+1</button>
+            </div>
+          </div>
+          <input type="range" id="kdSlider" min="0" max="200" step="0.5" value="28" style="accent-color:#fb7185;" oninput="setKd(this.value)" />
+        </div>
+
+        <div class="preset-row">
+          <button onclick="applyPreset(28, 18, 85, 68)">Chậm êm</button>
+          <button onclick="applyPreset(40, 28, 105, 82)">Chuẩn 4WD</button>
+          <button onclick="applyPreset(55, 40, 135, 95)">Tốc độ cao</button>
+        </div>
+      </div>
+
+      <!-- CẢM BIẾN 5 MẮT & HÀNH TRÌNH -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Cảm biến 5 mắt TCRT5000L</span>
+          <span id="sensorBinary" style="font-family:monospace; color:var(--accent-blue);">00100</span>
+        </div>
+        <div class="sensors-row">
+          <div class="sensor-cell"><div class="sensor-led" id="led0"></div><div class="sensor-name">L2</div></div>
+          <div class="sensor-cell"><div class="sensor-led" id="led1"></div><div class="sensor-name">L1</div></div>
+          <div class="sensor-cell"><div class="sensor-led on-line" id="led2"></div><div class="sensor-name">M</div></div>
+          <div class="sensor-cell"><div class="sensor-led" id="led3"></div><div class="sensor-name">R1</div></div>
+          <div class="sensor-cell"><div class="sensor-led" id="led4"></div><div class="sensor-name">R2</div></div>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="label">Thời gian</div>
+            <div class="val" id="runTimeVal">0.0 s</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Số vòng</div>
+            <div class="val" id="lapVal">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Góc Yaw</div>
+            <div class="val" id="yawVal">0.0°</div>
+          </div>
+          <div class="metric-box">
+            <div class="label">Quãng đường</div>
+            <div class="val" id="distVal">0.00 m</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. SA HÌNH 9 CHẶNG CHO CHẾ ĐỘ MÔ PHỎNG
+    // =========================================================================
+    function buildExactCourseWaypoints() {
+      const pts = [];
+      function addPoint(x, y, stageNum, stageName, kind, isSharpCorner = false) {
+        pts.push({ x, y, stageNum, stageName, kind, isSharpCorner });
+      }
+
+      addPoint(0, 0, 'CHẶNG 1/9', 'Xuất phát đi thẳng', 'straight');
+      addPoint(50, 0, 'CHẶNG 1/9', 'Xuất phát đi thẳng', 'straight');
+      addPoint(100, 0, 'CHẶNG 1/9', 'Xuất phát đi thẳng', 'straight');
+
+      const r1 = 50, c1x = 100, c1y = -50;
+      for (let deg = 80; deg >= 0; deg -= 10) {
+        const rad = (deg * Math.PI) / 180;
+        addPoint(c1x + r1 * Math.cos(rad), c1y + r1 * Math.sin(rad), 'CHẶNG 2/9', 'Ôm cua mượt', 'curve');
+      }
+
+      addPoint(150, -72, 'CHẶNG 3/9', 'Đi thẳng đoạn ngắn', 'straight');
+      addPoint(150, -95, 'CHẶNG 4/9', 'Lập tức rẽ 90° sang trái', 'turn90', true);
+
+      addPoint(128, -95, 'CHẶNG 5/9', 'Đi thẳng ngắn sau rẽ 90°', 'straight');
+      addPoint(105, -95, 'CHẶNG 5/9', 'Đi thẳng ngắn sau rẽ 90°', 'straight');
+
+      addPoint(72, -132, 'CHẶNG 6/9', 'Đi zích zắc (Lần 1/2)', 'zigzag', true);
+      addPoint(38, -62,  'CHẶNG 6/9', 'Đi zích zắc (Lần 1/2)', 'zigzag', true);
+      addPoint(4, -132,  'CHẶNG 6/9', 'Đi zích zắc (Lần 2/2)', 'zigzag', true);
+      addPoint(-30, -95, 'CHẶNG 6/9', 'Hoàn thành zích zắc ×2', 'zigzag', true);
+
+      addPoint(-68, -95,  'CHẶNG 7/9', 'Ra khỏi zích zắc đi thẳng', 'straight');
+      addPoint(-105, -95, 'CHẶNG 7/9', 'Ra khỏi zích zắc đi thẳng', 'straight');
+
+      const r2 = 47.5, c2x = -105, c2y = -47.5;
+      for (let deg = -100; deg >= -270; deg -= 10) {
+        const rad = (deg * Math.PI) / 180;
+        addPoint(c2x + r2 * Math.cos(rad), c2y + r2 * Math.sin(rad), 'CHẶNG 8/9', 'Ôm cua về trục đích', 'curve');
+      }
+
+      addPoint(-52, 0, 'CHẶNG 9/9', 'Đi thẳng về đích', 'straight');
+      addPoint(0, 0,   'VỀ ĐÍCH!',  'Hoàn thành vòng chạy', 'finish');
+      return pts;
+    }
+
+    const trackWaypoints = buildExactCourseWaypoints();
+
+    // =========================================================================
+    // 2. THÔNG SỐ ĐIỀU KHIỂN KHÔNG GIỚI HẠN & TRẠNG THÁI TỐC ĐỘ / GIA TỐC
+    // =========================================================================
+    const MAX_SPEED_CMS = 65.0; // Quy đổi PWM = 255 -> 65 cm/s nếu xe không gửi sẵn vận tốc thực
+    const HISTORY_LEN = 140;
+
+    const params = {
+      kp: 40.0,
+      kd: 28.0,
+      baseSpeed: 105,
+      curveSpeed: 82,
+      isRunning: true
+    };
+
+    const visibleSeries = {
+      speed: true,
+      accel: true,
+      kp: true,
+      kd: true,
+      pTerm: true,
+      dTerm: true
+    };
+
+    const state = {
+      x: 0,
+      y: 0,
+      yawDeg: 0,
+      pwmL: 0,
+      pwmR: 0,
+      currentPwm: 0,
+      speedCms: 0,
+      prevSpeedCms: 0,
+      accelCms2: 0,
+      maxAccelCms2: 0,
+      lastMsgTimeMs: performance.now(),
+      error: 0,
+      prevError: 0,
+      pTerm: 0,
+      dTerm: 0,
+      sensors: [0, 0, 1, 0, 0],
+      modeText: 'XUẤT PHÁT ĐI THẲNG',
+      modeColor: '#10b981',
+      stageBadge: 'CHẶNG 1/9',
+      stageDesc: 'Xuất phát đi thẳng',
+      runTimeSec: 0,
+      lapCount: 0,
+      totalDistCm: 0,
+      trail: [],
+      speedHistory: new Array(HISTORY_LEN).fill(0),
+      accelHistory: new Array(HISTORY_LEN).fill(0),
+      kpHistory: new Array(HISTORY_LEN).fill(40.0),
+      kdHistory: new Array(HISTORY_LEN).fill(28.0),
+      pTermHistory: new Array(HISTORY_LEN).fill(0),
+      dTermHistory: new Array(HISTORY_LEN).fill(0)
+    };
+
+    // =========================================================================
+    // 3. ĐIỀU CHỈNH KP, KD KHÔNG GIỚI HẠN & GỬI TRỰC TIẾP XUỐNG XE
+    // =========================================================================
+    function formatNumClean(n) {
+      return Number.isInteger(n) ? String(n) : String(Math.round(n * 1000) / 1000);
+    }
+
+    function setKp(rawVal) {
+      if (rawVal === '' || rawVal === '-' || rawVal === '.') return;
+      const num = parseFloat(rawVal);
+      if (Number.isNaN(num)) return;
+
+      params.kp = num; // Không giới hạn min/max — nhận bất kỳ số nào người dùng nhập
+      const slider = document.getElementById('kpSlider');
+      if (num > parseFloat(slider.max)) {
+        slider.max = Math.ceil(num * 1.5);
+      } else if (num < parseFloat(slider.min)) {
+        slider.min = Math.floor(num);
+      }
+      slider.value = num;
+      document.getElementById('statKp').textContent = formatNumClean(num);
+      sendParamsToCar(false);
+    }
+
+    function adjustKp(delta) {
+      const next = Math.round((params.kp + delta) * 100) / 100;
+      document.getElementById('kpNumber').value = next;
+      setKp(next);
+    }
+
+    function setKd(rawVal) {
+      if (rawVal === '' || rawVal === '-' || rawVal === '.') return;
+      const num = parseFloat(rawVal);
+      if (Number.isNaN(num)) return;
+
+      params.kd = num; // Không giới hạn min/max — nhận bất kỳ số nào người dùng nhập
+      const slider = document.getElementById('kdSlider');
+      if (num > parseFloat(slider.max)) {
+        slider.max = Math.ceil(num * 1.5);
+      } else if (num < parseFloat(slider.min)) {
+        slider.min = Math.floor(num);
+      }
+      slider.value = num;
+      document.getElementById('statKd').textContent = formatNumClean(num);
+      sendParamsToCar(false);
+    }
+
+    function adjustKd(delta) {
+      const next = Math.round((params.kd + delta) * 100) / 100;
+      document.getElementById('kdNumber').value = next;
+      setKd(next);
+    }
+
+    function setTargetSpeed(rawVal) {
+      if (rawVal === '' || rawVal === '-') return;
+      const num = parseFloat(rawVal);
+      if (Number.isNaN(num)) return;
+
+      params.baseSpeed = num;
+      const slider = document.getElementById('speedSlider');
+      if (num > parseFloat(slider.max)) slider.max = Math.ceil(num);
+      slider.value = num;
+      if (num > 0 && !params.isRunning) {
+        params.isRunning = true;
+        updateRunStopButton();
+      }
+      sendParamsToCar(false);
+    }
+
+    function adjustSpeed(delta) {
+      const next = Math.max(0, params.baseSpeed + delta);
+      document.getElementById('speedNumber').value = next;
+      setTargetSpeed(next);
+    }
+
+    function setCurveSpeed(rawVal) {
+      if (rawVal === '' || rawVal === '-') return;
+      const num = parseFloat(rawVal);
+      if (Number.isNaN(num)) return;
+
+      params.curveSpeed = num;
+      const slider = document.getElementById('curveSpeedSlider');
+      if (num > parseFloat(slider.max)) slider.max = Math.ceil(num);
+      slider.value = num;
+      sendParamsToCar(false);
+    }
+
+    function adjustCurveSpeed(delta) {
+      const next = Math.max(0, params.curveSpeed + delta);
+      document.getElementById('curveSpeedNumber').value = next;
+      setCurveSpeed(next);
+    }
+
+    function applyPreset(kp, kd, baseSpd, curveSpd) {
+      document.getElementById('kpNumber').value = kp;
+      setKp(kp);
+      document.getElementById('kdNumber').value = kd;
+      setKd(kd);
+      document.getElementById('speedNumber').value = baseSpd;
+      setTargetSpeed(baseSpd);
+      document.getElementById('curveSpeedNumber').value = curveSpd;
+      setCurveSpeed(curveSpd);
+      sendParamsToCar(true);
+    }
+
+    function toggleRunStop() {
+      params.isRunning = !params.isRunning;
+      updateRunStopButton();
+      sendParamsToCar(true);
+    }
+
+    function updateRunStopButton() {
+      const btn = document.getElementById('btnEmergencyStop');
+      if (params.isRunning) {
+        btn.textContent = 'DỪNG XE';
+        btn.className = 'danger';
+      } else {
+        btn.textContent = 'TIẾP TỤC CHẠY';
+        btn.className = 'active-mode';
+      }
+    }
+
+    function toggleSeries(key) {
+      visibleSeries[key] = !visibleSeries[key];
+      const pillMap = {
+        speed: 'pillSpeed',
+        accel: 'pillAccel',
+        kp: 'pillKp',
+        kd: 'pillKd',
+        pTerm: 'pillP',
+        dTerm: 'pillD'
+      };
+      const el = document.getElementById(pillMap[key]);
+      if (visibleSeries[key]) el.classList.remove('muted');
+      else el.classList.add('muted');
+    }
+
+    // Đồng bộ ngược từ thanh trượt sang ô nhập số khi người dùng kéo slider
+    document.getElementById('kpSlider').addEventListener('input', (e) => {
+      document.getElementById('kpNumber').value = e.target.value;
+    });
+    document.getElementById('kdSlider').addEventListener('input', (e) => {
+      document.getElementById('kdNumber').value = e.target.value;
+    });
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      document.getElementById('speedNumber').value = e.target.value;
+    });
+    document.getElementById('curveSpeedSlider').addEventListener('input', (e) => {
+      document.getElementById('curveSpeedNumber').value = e.target.value;
+    });
+
+    // =========================================================================
+    // 4. VẼ ĐỒ THỊ TỰ ĐỘNG CO GIÃN TRỤC Y (TỐC ĐỘ/GIA TỐC & KP/KD/PID)
+    // =========================================================================
+    function renderAutoScaledChart(canvasId, seriesList, minFloor = -50, maxCeil = 50) {
+      const canvas = document.getElementById(canvasId);
+      const c = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const padL = 42;
+      const padR = 12;
+      const padT = 12;
+      const padB = 18;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      c.clearRect(0, 0, w, h);
+
+      let dataMin = minFloor;
+      let dataMax = maxCeil;
+      seriesList.forEach((s) => {
+        if (!s.visible) return;
+        for (let i = 0; i < s.data.length; i++) {
+          const v = s.data[i];
+          if (v < dataMin) dataMin = v;
+          if (v > dataMax) dataMax = v;
+        }
+      });
+
+      const margin = Math.max(5, (dataMax - dataMin) * 0.12);
+      const yMax = dataMax + margin;
+      const yMin = dataMin - margin;
+      const yRange = Math.max(1, yMax - yMin);
+      const valToY = (v) => padT + ((yMax - v) / yRange) * plotH;
+
+      // Vẽ 4 đường lưới ngang & nhãn giá trị tự động
+      c.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      c.lineWidth = 1;
+      c.font = '10px monospace';
+      c.fillStyle = '#94a3b8';
+
+      for (let i = 0; i <= 4; i++) {
+        const tickVal = yMax - (i / 4) * yRange;
+        const ty = padT + (i / 4) * plotH;
+        c.beginPath();
+        c.moveTo(padL, ty);
+        c.lineTo(w - padR, ty);
+        c.stroke();
+        c.fillText(Math.round(tickVal).toString(), 4, ty + 3);
+      }
+
+      // Đường mốc 0
+      if (yMin < 0 && yMax > 0) {
+        const y0 = valToY(0);
+        c.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        c.beginPath();
+        c.moveTo(padL, y0);
+        c.lineTo(w - padR, y0);
+        c.stroke();
+      }
+
+      const stepX = plotW / (HISTORY_LEN - 1);
+      seriesList.forEach((s) => {
+        if (!s.visible) return;
+        c.save();
+        c.strokeStyle = s.color;
+        c.lineWidth = s.width || 2.0;
+        if (s.dashed) c.setLineDash([5, 4]);
+        c.beginPath();
+        s.data.forEach((v, idx) => {
+          const px = padL + idx * stepX;
+          const py = valToY(v);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+        c.restore();
+      });
+    }
+
+    function drawAllCharts() {
+      renderAutoScaledChart('kineChart', [
+        { data: state.speedHistory, color: '#38bdf8', width: 2.2, visible: visibleSeries.speed },
+        { data: state.accelHistory, color: '#22d3ee', width: 1.9, dashed: true, visible: visibleSeries.accel }
+      ], -40, 70);
+
+      renderAutoScaledChart('pidChart', [
+        { data: state.kpHistory, color: '#a78bfa', width: 2.1, dashed: true, visible: visibleSeries.kp },
+        { data: state.kdHistory, color: '#fb7185', width: 2.1, dashed: true, visible: visibleSeries.kd },
+        { data: state.pTermHistory, color: '#10b981', width: 1.9, visible: visibleSeries.pTerm },
+        { data: state.dTermHistory, color: '#f59e0b', width: 1.8, visible: visibleSeries.dTerm }
+      ], -80, 110);
+    }
+
+    // =========================================================================
+    // 5. BẢN ĐỒ 2D QUỸ ĐẠO XE AGV
+    // =========================================================================
+    const trackCanvas = document.getElementById('trackCanvas');
+    const ctx = trackCanvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+
+    const cam = {
+      offsetX: 0,
+      offsetY: 0,
+      scale: 2.0,
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      autoFollow: false
+    };
+
+    function resizeCanvas() {
+      trackCanvas.width = canvasWrap.clientWidth;
+      trackCanvas.height = canvasWrap.clientHeight;
+      if (cam.offsetX === 0 && cam.offsetY === 0) fitWholeTrack();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function fitWholeTrack() {
+      cam.autoFollow = false;
+      const scaleX = (trackCanvas.width - 90) / 315;
+      const scaleY = (trackCanvas.height - 85) / 160;
+      cam.scale = Math.max(1.0, Math.min(2.6, Math.min(scaleX, scaleY)));
+      cam.offsetX = trackCanvas.width * 0.5;
+      cam.offsetY = trackCanvas.height * 0.5 + 62 * cam.scale;
+    }
+
+    function centerCamera() {
+      cam.autoFollow = true;
+      cam.offsetX = trackCanvas.width * 0.5 - state.x * cam.scale;
+      cam.offsetY = trackCanvas.height * 0.55 - state.y * cam.scale;
+    }
+
+    function clearPath() {
+      state.trail = [];
+      state.totalDistCm = 0;
+      state.maxAccelCms2 = 0;
+    }
+
+    function resetRobotPosition() {
+      state.x = 0;
+      state.y = 0;
+      state.yawDeg = 0;
+      state.error = 0;
+      state.prevError = 0;
+      state.speedCms = 0;
+      state.prevSpeedCms = 0;
+      state.accelCms2 = 0;
+      state.maxAccelCms2 = 0;
+      state.trail = [];
+      state.totalDistCm = 0;
+      state.runTimeSec = 0;
+      state.stageBadge = 'CHẶNG 1/9';
+      state.stageDesc = 'Xuất phát đi thẳng';
+      wpIndex = 1;
+      cornerPauseTimer = 0;
+    }
+
+    trackCanvas.addEventListener('mousedown', (e) => {
+      cam.isDragging = true;
+      cam.autoFollow = false;
+      cam.lastMouseX = e.clientX;
+      cam.lastMouseY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { cam.isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (!cam.isDragging) return;
+      cam.offsetX += e.clientX - cam.lastMouseX;
+      cam.offsetY += e.clientY - cam.lastMouseY;
+      cam.lastMouseX = e.clientX;
+      cam.lastMouseY = e.clientY;
+    });
+    trackCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      cam.scale = Math.max(0.6, Math.min(8.0, cam.scale * factor));
+    }, { passive: false });
+
+    function worldToScreen(wx, wy) {
+      return {
+        sx: cam.offsetX + wx * cam.scale,
+        sy: cam.offsetY + wy * cam.scale
+      };
+    }
+
+    function drawMap() {
+      const w = trackCanvas.width;
+      const h = trackCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (cam.autoFollow) {
+        const tx = w * 0.5 - state.x * cam.scale;
+        const ty = h * 0.55 - state.y * cam.scale;
+        cam.offsetX += (tx - cam.offsetX) * 0.08;
+        cam.offsetY += (ty - cam.offsetY) * 0.08;
+      }
+
+      const gridStep = 20 * cam.scale;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = cam.offsetX % gridStep; gx < w; gx += gridStep) {
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+      }
+      for (let gy = cam.offsetY % gridStep; gy < h; gy += gridStep) {
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+      }
+      ctx.stroke();
+
+      if (simEnabled) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+        ctx.lineWidth = Math.max(4, 2.3 * cam.scale);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        trackWaypoints.forEach((pt, i) => {
+          const p = worldToScreen(pt.x, pt.y);
+          if (i === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const origin = worldToScreen(0, 0);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(origin.sx, origin.sy - 13);
+      ctx.lineTo(origin.sx, origin.sy + 13);
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('XUẤT PHÁT / ĐÍCH (+)', origin.sx - 52, origin.sy + 24);
+
+      if (state.trail.length > 1) {
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        for (let i = 1; i < state.trail.length; i++) {
+          const p0 = worldToScreen(state.trail[i - 1].x, state.trail[i - 1].y);
+          const p1 = worldToScreen(state.trail[i].x, state.trail[i].y);
+          ctx.strokeStyle = state.trail[i].color;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.stroke();
+        }
+      }
+
+      const pos = worldToScreen(state.x, state.y);
+      const rad = (state.yawDeg * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(pos.sx, pos.sy);
+      ctx.rotate(rad);
+
+      const bodyL = Math.max(24, 16 * cam.scale * 0.45);
+      const bodyW = Math.max(17, 11.5 * cam.scale * 0.45);
+
+      ctx.fillStyle = '#0284c7';
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-bodyL * 0.5, -bodyW * 0.5, bodyL, bodyW, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(bodyL * 0.35, 0);
+      ctx.lineTo(0, -bodyW * 0.24);
+      ctx.lineTo(0, bodyW * 0.24);
+      ctx.closePath();
+      ctx.fill();
+
+      const sensorX = bodyL * 0.5 + 4;
+      for (let i = 0; i < 5; i++) {
+        const sy = (i - 2) * (bodyW * 0.22);
+        ctx.fillStyle = state.sensors[i] === 1 ? '#0f172a' : '#ef4444';
+        ctx.beginPath();
+        ctx.arc(sensorX, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. CẬP NHẬT GIAO DIỆN TỐC ĐỘ, GIA TỐC, KP, KD
+    // =========================================================================
+    function updateDashboardUI() {
+      const speedMs = state.speedCms / 100.0;
+      const accelMs2 = state.accelCms2 / 100.0;
+
+      document.getElementById('speedDisplay').innerHTML =
+        `${state.speedCms.toFixed(1)} <span style="font-size:0.85rem; font-weight:600;">cm/s</span>`;
+      document.getElementById('speedSubDisplay').textContent =
+        `${speedMs.toFixed(2)} m/s • PWM: ${Math.round(state.currentPwm)}/255`;
+
+      const accelSign = state.accelCms2 > 0.05 ? '+' : '';
+      document.getElementById('accelDisplay').innerHTML =
+        `${accelSign}${state.accelCms2.toFixed(1)} <span style="font-size:0.85rem; font-weight:600;">cm/s²</span>`;
+      document.getElementById('accelSubDisplay').textContent =
+        `${accelSign}${accelMs2.toFixed(2)} m/s² • Đỉnh: ${state.maxAccelCms2.toFixed(1)}`;
+
+      const accelBadge = document.getElementById('accelStateBadge');
+      if (state.accelCms2 > 3.5) {
+        accelBadge.textContent = 'TĂNG TỐC';
+        accelBadge.style.color = '#10b981';
+        accelBadge.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+      } else if (state.accelCms2 < -3.5) {
+        accelBadge.textContent = 'GIẢM TỐC';
+        accelBadge.style.color = '#f59e0b';
+        accelBadge.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+      } else {
+        accelBadge.textContent = 'ĐỀU TỐC';
+        accelBadge.style.color = '#22d3ee';
+        accelBadge.style.borderColor = 'rgba(34, 211, 238, 0.45)';
+      }
+
+      document.getElementById('statSpeedCms').textContent = state.speedCms.toFixed(1);
+      document.getElementById('statSpeedMs').textContent = speedMs.toFixed(2);
+      document.getElementById('statAccelCms2').textContent = `${accelSign}${state.accelCms2.toFixed(1)}`;
+      document.getElementById('statAccelMs2').textContent = `${accelSign}${accelMs2.toFixed(2)}`;
+
+      document.getElementById('pwmLeftVal').textContent = Math.round(state.pwmL);
+      document.getElementById('pwmRightVal').textContent = Math.round(state.pwmR);
+      document.getElementById('pwmLeftBar').style.width = `${Math.min(100, Math.abs(state.pwmL) / 2.55)}%`;
+      document.getElementById('pwmRightBar').style.width = `${Math.min(100, Math.abs(state.pwmR) / 2.55)}%`;
+
+      const badge = document.getElementById('stateBadge');
+      badge.textContent = state.modeText;
+      badge.style.color = state.modeColor;
+      badge.style.borderColor = state.modeColor;
+
+      document.getElementById('stageStepBadge').textContent = state.stageBadge;
+      document.getElementById('stageDescText').textContent = state.stageDesc;
+
+      document.getElementById('statKp').textContent = formatNumClean(params.kp);
+      document.getElementById('statKd').textContent = formatNumClean(params.kd);
+      document.getElementById('statPTerm').textContent = state.pTerm.toFixed(1);
+      document.getElementById('statDTerm').textContent = state.dTerm.toFixed(1);
+
+      document.getElementById('sensorBinary').textContent = state.sensors.join('');
+      for (let i = 0; i < 5; i++) {
+        const led = document.getElementById('led' + i);
+        if (state.sensors[i] === 1) led.classList.add('on-line');
+        else led.classList.remove('on-line');
+      }
+
+      document.getElementById('runTimeVal').textContent = `${state.runTimeSec.toFixed(1)} s`;
+      document.getElementById('lapVal').textContent = state.lapCount;
+      document.getElementById('yawVal').textContent = `${state.yawDeg.toFixed(1)}°`;
+      document.getElementById('distVal').textContent = `${(state.totalDistCm / 100).toFixed(2)} m`;
+      document.getElementById('coordsText').textContent =
+        `X: ${state.x.toFixed(1)} cm | Y: ${state.y.toFixed(1)} cm | Yaw: ${state.yawDeg.toFixed(1)}° | Sai số: ${state.error.toFixed(2)}`;
+
+      drawAllCharts();
+    }
+
+    // =========================================================================
+    // 7. KẾT NỐI WEBSOCKET VỚI MAIN.PY & XỬ LÝ DỮ LIỆU THỰC TẾ TỪ XE
+    // =========================================================================
+    let ws = null;
+    let simEnabled = true;
+    let wpIndex = 1;
+    let cornerPauseTimer = 0;
+
+    function toggleWsConnection() {
+      const btn = document.getElementById('btnConnect');
+      const dot = document.getElementById('connDot');
+      const statusText = document.getElementById('connStatus');
+
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.close();
+        return;
+      }
+
+      const url = document.getElementById('wsUrlInput').value.trim();
+      statusText.textContent = `Đang kết nối tới ${url}...`;
+
+      try {
+        ws = new WebSocket(url);
+        ws.onopen = () => {
+          simEnabled = false;
+          document.getElementById('btnSim').classList.remove('active-mode');
+          document.getElementById('btnSim').textContent = 'Mô phỏng: TẮT';
+          btn.textContent = 'Ngắt kết nối';
+          dot.style.background = '#10b981';
+          statusText.textContent = `Đã kết nối dữ liệu thực tế (${url})`;
+          state.lastMsgTimeMs = performance.now();
+          sendParamsToCar(true);
+        };
+        ws.onmessage = (e) => {
+          const data = JSON.parse(e.data);
+          const now = performance.now();
+          const dt = Math.max(0.01, Math.min(0.5, (now - state.lastMsgTimeMs) / 1000.0));
+          state.lastMsgTimeMs = now;
+          pushTelemetry(data, dt);
+        };
+        ws.onclose = () => {
+          btn.textContent = 'Kết nối Xe (main.py)';
+          dot.style.background = '#f59e0b';
+          statusText.textContent = 'Đã ngắt kết nối với xe';
+        };
+        ws.onerror = () => {
+          dot.style.background = '#f43f5e';
+          statusText.textContent = 'Không kết nối được main.py (Kiểm tra đã chạy main.py chưa)';
+        };
+      } catch (err) {
+        statusText.textContent = 'Địa chỉ WebSocket không hợp lệ';
+      }
+    }
+
+    function sendParamsToCar(showFeedback) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          cmd: 'tune',
+          kp: params.kp,
+          kd: params.kd,
+          speed: params.isRunning ? params.baseSpeed : 0,
+          curve_speed: params.isRunning ? params.curveSpeed : 0
+        }));
+        if (showFeedback) {
+          document.getElementById('connStatus').textContent =
+            `Đã gửi xuống xe: Kp=${params.kp}, Kd=${params.kd}, Speed=${params.isRunning ? params.baseSpeed : 0}`;
+        }
+      }
+    }
+
+    function toggleSimulation() {
+      simEnabled = !simEnabled;
+      const btn = document.getElementById('btnSim');
+      if (simEnabled) {
+        if (ws) ws.close();
+        btn.classList.add('active-mode');
+        btn.textContent = 'Mô phỏng: BẬT';
+        document.getElementById('connStatus').textContent = 'Chế độ mô phỏng (Tắt để nhận dữ liệu thực tế từ main.py)';
+        document.getElementById('connDot').style.background = '#10b981';
+      } else {
+        btn.classList.remove('active-mode');
+        btn.textContent = 'Mô phỏng: TẮT';
+      }
+    }
+
+    function pushTelemetry(data, dt) {
+      state.pwmL = data.pwmL ?? 0;
+      state.pwmR = data.pwmR ?? 0;
+      state.yawDeg = data.yaw ?? state.yawDeg;
+      state.sensors = data.s ?? [0, 0, 1, 0, 0];
+      state.error = data.err ?? 0;
+      state.pTerm = data.p ?? (params.kp * state.error);
+      state.dTerm = data.d ?? 0;
+      state.lapCount = data.lap ?? state.lapCount;
+      state.runTimeSec = data.t ?? (state.runTimeSec + dt);
+
+      // Nếu xe gửi phản hồi kp/kd thực tế đang chạy trên xe thì đồng bộ hiển thị
+      if (typeof data.kp === 'number' && !simEnabled) {
+        document.getElementById('statKp').textContent = formatNumClean(data.kp);
+      }
+      if (typeof data.kd === 'number' && !simEnabled) {
+        document.getElementById('statKd').textContent = formatNumClean(data.kd);
+      }
+
+      // Tính tốc độ hiện tại (ưu tiên speed thực tế từ encoder/IMU nếu xe gửi, nếu không quy đổi từ PWM)
+      const forwardPwm = Math.max(0, (state.pwmL + state.pwmR) * 0.5);
+      state.currentPwm = Math.round((Math.abs(state.pwmL) + Math.abs(state.pwmR)) * 0.5);
+      const rawSpeedCms = (typeof data.speed === 'number')
+        ? data.speed
+        : (forwardPwm / 255.0) * MAX_SPEED_CMS;
+
+      // Tính gia tốc tức thời a = dv / dt (cm/s²) có lọc mượt, hoặc lấy trực tiếp từ IMU nếu xe gửi "accel"
+      const rawAccel = (typeof data.accel === 'number')
+        ? data.accel
+        : (rawSpeedCms - state.prevSpeedCms) / Math.max(0.01, dt);
+
+      state.accelCms2 = state.accelCms2 * 0.55 + rawAccel * 0.45;
+      if (Math.abs(state.accelCms2) > state.maxAccelCms2) {
+        state.maxAccelCms2 = Math.abs(state.accelCms2);
+      }
+      state.prevSpeedCms = rawSpeedCms;
+      state.speedCms = rawSpeedCms;
+
+      // Cập nhật tọa độ quỹ đạo trên bản đồ
+      if (typeof data.x === 'number' && typeof data.y === 'number') {
+        state.x = data.x;
+        state.y = data.y;
+      } else {
+        const stepDist = state.speedCms * dt;
+        const rad = (state.yawDeg * Math.PI) / 180.0;
+        state.x += Math.cos(rad) * stepDist;
+        state.y += Math.sin(rad) * stepDist;
+        state.totalDistCm += stepDist;
+      }
+
+      if (!simEnabled) {
+        if (!params.isRunning || state.currentPwm < 5) {
+          state.modeText = 'ĐANG DỪNG';
+          state.modeColor = '#f43f5e';
+        } else if (Math.abs(state.error) > 2.5) {
+          state.modeText = 'CUA GẮT / LỆCH';
+          state.modeColor = '#f43f5e';
+        } else if (Math.abs(state.error) > 0.8) {
+          state.modeText = 'ÔM CUA';
+          state.modeColor = '#f59e0b';
+        } else {
+          state.modeText = 'ĐI THẲNG';
+          state.modeColor = '#10b981';
+        }
+        state.stageBadge = 'XE THỰC TẾ';
+        state.stageDesc = `Kp=${formatNumClean(params.kp)} | Kd=${formatNumClean(params.kd)}`;
+      }
+
+      const lastPt = state.trail[state.trail.length - 1];
+      if (!lastPt || Math.hypot(state.x - lastPt.x, state.y - lastPt.y) >= 0.45) {
+        state.trail.push({ x: state.x, y: state.y, color: state.modeColor });
+        if (state.trail.length > 3000) state.trail.shift();
+      }
+
+      state.speedHistory.push(state.speedCms);
+      state.accelHistory.push(state.accelCms2);
+      state.kpHistory.push(params.kp);
+      state.kdHistory.push(params.kd);
+      state.pTermHistory.push(state.pTerm);
+      state.dTermHistory.push(state.dTerm);
+
+      if (state.kpHistory.length > HISTORY_LEN) {
+        state.speedHistory.shift();
+        state.accelHistory.shift();
+        state.kpHistory.shift();
+        state.kdHistory.shift();
+        state.pTermHistory.shift();
+        state.dTermHistory.shift();
+      }
+    }
+
+    // Mô phỏng vật lý có quán tính để quan sát rõ gia tốc khi tăng/giảm tốc & ôm cua
+    function stepPhysicsSimulation(dt) {
+      if (!simEnabled) return;
+
+      if (!params.isRunning || params.baseSpeed === 0) {
+        state.modeText = 'ĐANG DỪNG';
+        state.modeColor = '#f43f5e';
+        const brakedPwm = state.currentPwm * 0.65;
+        pushTelemetry({
+          pwmL: brakedPwm < 2 ? 0 : brakedPwm,
+          pwmR: brakedPwm < 2 ? 0 : brakedPwm,
+          yaw: state.yawDeg,
+          s: state.sensors,
+          err: state.error,
+          p: 0,
+          d: 0,
+          lap: state.lapCount,
+          t: state.runTimeSec + dt
+        }, dt);
+        return;
+      }
+
+      const target = trackWaypoints[wpIndex];
+      state.stageBadge = target.stageNum;
+      state.stageDesc = target.stageName;
+
+      if (cornerPauseTimer > 0) {
+        cornerPauseTimer -= dt;
+        state.modeText = 'ĐỌC GÓC 90° TRÁI';
+        state.modeColor = '#a78bfa';
+        pushTelemetry({
+          pwmL: 0,
+          pwmR: 0,
+          yaw: state.yawDeg,
+          s: [1, 1, 1, 0, 0],
+          err: -4.5,
+          p: params.kp * -4.5,
+          d: 0,
+          lap: state.lapCount,
+          t: state.runTimeSec + dt
+        }, dt);
+        return;
+      }
+
+      const dx = target.x - state.x;
+      const dy = target.y - state.y;
+      const dist = Math.hypot(dx, dy);
+
+      const arriveRadius = target.isSharpCorner ? 2.4 : 4.2;
+      if (dist < arriveRadius) {
+        if (target.kind === 'turn90') cornerPauseTimer = 0.45;
+        else if (target.kind === 'finish') state.lapCount += 1;
+        wpIndex = (wpIndex + 1) % trackWaypoints.length;
+        return;
+      }
+
+      const desiredYaw = (Math.atan2(dy, dx) * 180) / Math.PI;
+      const headingErrDeg = ((desiredYaw - state.yawDeg + 540) % 360) - 180;
+      const sensorError = Math.max(-5.5, Math.min(5.5, headingErrDeg / 10.0));
+
+      const pTerm = params.kp * sensorError;
+      const dTerm = params.kd * (sensorError - state.prevError);
+      const pidOut = pTerm + dTerm;
+      state.prevError = sensorError;
+
+      let sArr = [0, 0, 1, 0, 0];
+      if (target.kind === 'turn90' && Math.abs(headingErrDeg) > 25) sArr = [1, 1, 1, 0, 0];
+      else if (sensorError < -3.0) sArr = [1, 0, 0, 0, 0];
+      else if (sensorError < -0.9) sArr = [0, 1, 0, 0, 0];
+      else if (sensorError > 3.0) sArr = [0, 0, 0, 0, 1];
+      else if (sensorError > 0.9) sArr = [0, 0, 0, 1, 0];
+
+      let targetBase = params.baseSpeed;
+      if (target.kind === 'turn90' || Math.abs(headingErrDeg) > 32) {
+        targetBase = Math.min(params.curveSpeed, 65);
+        state.modeText = target.kind === 'turn90' ? 'RẼ 90° SANG TRÁI' : 'NGOẶT ZÍCH ZẮC';
+        state.modeColor = target.kind === 'turn90' ? '#a78bfa' : '#f43f5e';
+      } else if (target.kind === 'zigzag') {
+        targetBase = params.curveSpeed;
+        state.modeText = target.stageName.toUpperCase();
+        state.modeColor = '#f43f5e';
+      } else if (target.kind === 'curve') {
+        targetBase = params.curveSpeed;
+        state.modeText = 'ÔM CUA MƯỢT';
+        state.modeColor = '#f59e0b';
+      } else {
+        targetBase = params.baseSpeed;
+        state.modeText = target.stageName.toUpperCase();
+        state.modeColor = '#10b981';
+      }
+
+      // Quán tính động cơ giúp hiển thị gia tốc tăng/giảm mượt mà trên đồ thị
+      const smoothedBase = state.currentPwm + (targetBase - state.currentPwm) * 0.25;
+      const pwmL = Math.max(-255, Math.min(255, smoothedBase + pidOut));
+      const pwmR = Math.max(-255, Math.min(255, smoothedBase - pidOut));
+
+      const angularVelDeg = (pwmL - pwmR) * 1.25;
+      state.yawDeg = (state.yawDeg + angularVelDeg * dt + 360) % 360;
+
+      pushTelemetry({
+        pwmL: pwmL,
+        pwmR: pwmR,
+        yaw: state.yawDeg,
+        s: sArr,
+        err: sensorError,
+        p: pTerm,
+        d: dTerm,
+        lap: state.lapCount,
+        t: state.runTimeSec + dt
+      }, dt);
+    }
+
+    resizeCanvas();
+    setInterval(() => {
+      stepPhysicsSimulation(0.05);
+      updateDashboardUI();
+    }, 50);
+
+    function renderLoop() {
+      drawMap();
+      requestAnimationFrame(renderLoop);
+    }
+    renderLoop();
+  </script>
+</body>
+</html>
